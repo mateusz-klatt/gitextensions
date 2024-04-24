@@ -18,8 +18,8 @@ public sealed class RevisionReader
 
         // These header entries can all be decoded from the bytes (ASCII compatible) directly.
 
-        /* Object ID       */ "%H" +
-        /* Tree ID         */ "%T" +
+        /* Object ID       */ "%H." +
+        /* Tree ID         */ "%T." +
         /* Parent IDs      */ "%P%n" +
         /* Author date     */ "%at%n" +
         /* Commit date     */ "%ct%n" +
@@ -410,17 +410,21 @@ public sealed class RevisionReader
         // at the beginning of the chunk. The latter part of the chunk will require
         // decoding as a string.
 
-        if (buffer.Length < ObjectId.Sha1CharCount * 2)
+        #region Object ID, Tree ID, Parent IDs
+
+        ReadOnlySpan<byte> bufferSpan = buffer.Span;
+        int hashLength = bufferSpan.IndexOf((byte)'.');
+        int offset = (hashLength + 1) * 2;
+        if (hashLength is not (ObjectId.Sha1CharCount or ObjectId.Sha256CharCount)
+            || bufferSpan.Length <= offset
+            || bufferSpan[offset - 1] != '.')
         {
-            ParseAssert($"Log parse error, not enough data: {buffer.Length}");
+            ParseAssert($"Log parse error, invalid commit or tree ID length: {buffer.Length}");
             revision = default;
             return false;
         }
 
-        #region Object ID, Tree ID, Parent IDs
-
-        // The first 40 bytes are the revision ID and the tree ID back to back
-        ReadOnlyMemory<byte> commitHash = buffer.Slice(0, ObjectId.Sha1CharCount);
+        ReadOnlyMemory<byte> commitHash = buffer.Slice(0, hashLength);
         ReadOnlySpan<byte> commitHashSpan = commitHash.Span;
         ObjectId objectId;
         if (_cache is not null && commitHashSpan.SequenceEqual(_cache.Value.buffer.Span))
@@ -437,16 +441,13 @@ public sealed class RevisionReader
             }
         }
 
-        ReadOnlyMemory<byte> parentCommitHash = buffer.Slice(ObjectId.Sha1CharCount, ObjectId.Sha1CharCount);
-        if (!ObjectId.TryParse(parentCommitHash.Span, out ObjectId treeId))
+        ReadOnlyMemory<byte> treeHash = buffer.Slice(hashLength + 1, hashLength);
+        if (!ObjectId.TryParse(treeHash.Span, out ObjectId treeId))
         {
-            ParseAssert($"Log parse error, object id: {buffer.Length}({parentCommitHash}");
+            ParseAssert($"Log parse error, object id: {buffer.Length}({treeHash}");
             revision = default;
             return false;
         }
-
-        int offset = ObjectId.Sha1CharCount * 2;
-        ReadOnlySpan<byte> bufferSpan = buffer.Span;
 
         // Next we have zero or more parent IDs separated by ' ' and terminated by '\n'
         int noParents = CountParents(in bufferSpan, offset);
@@ -463,7 +464,7 @@ public sealed class RevisionReader
                     baseOffset++;
                 }
 
-                baseOffset += ObjectId.Sha1CharCount;
+                baseOffset += hashLength;
                 count++;
 
                 if (baseOffset >= array.Length || ((char)array[baseOffset] is not ('\n' or ' ')))
@@ -478,7 +479,13 @@ public sealed class RevisionReader
         }
 
         ObjectId[] parentIds;
-        if (noParents <= 0)
+        if (noParents < 0)
+        {
+            revision = default;
+            return false;
+        }
+
+        if (noParents == 0)
         {
             offset++;
             parentIds = [];
@@ -489,7 +496,7 @@ public sealed class RevisionReader
 
             for (int parentIndex = 0; parentIndex < noParents; parentIndex++)
             {
-                ReadOnlyMemory<byte> hashParent = buffer.Slice(offset, ObjectId.Sha1CharCount);
+                ReadOnlyMemory<byte> hashParent = buffer.Slice(offset, hashLength);
                 if (!ObjectId.TryParse(hashParent.Span, out ObjectId parentId))
                 {
                     ParseAssert($"Log parse error, parent {parentIndex} for {objectId}");
@@ -502,7 +509,7 @@ public sealed class RevisionReader
                 }
 
                 parentIds[parentIndex] = parentId;
-                offset += ObjectId.Sha1CharCount + 1;
+                offset += hashLength + 1;
             }
         }
 

@@ -56,10 +56,10 @@ public sealed partial class GitModule : IGitModule
     // 366dfba1abf6cb98d2934455713f3d190df2ba34 refs/tags/2.51
     //
     // Lines may also use \t as a column delimiter, such as output of "ls-remote --heads origin".
-    [GeneratedRegex(@"^(?<objectid>[0-9a-f]{40})[ \t](?<refname>.+)$", RegexOptions.Multiline | RegexOptions.ExplicitCapture)]
+    [GeneratedRegex(@"^(?<objectid>(?:[0-9a-f]{40}|[0-9a-f]{64}))[ \t](?<refname>.+)$", RegexOptions.Multiline | RegexOptions.ExplicitCapture)]
     private static partial Regex RefRegex { get; }
 
-    [GeneratedRegex(@"^(?<objectid>[0-9a-f]{40}) (?<origlinenum>\d+) (?<finallinenum>\d+)", RegexOptions.ExplicitCapture)]
+    [GeneratedRegex(@"^(?<objectid>(?:[0-9a-f]{40}|[0-9a-f]{64})) (?<origlinenum>\d+) (?<finallinenum>\d+)", RegexOptions.ExplicitCapture)]
     private static partial Regex HeaderRegex { get; }
 
     [GeneratedRegex(@"^(?<name>[^\t]+)\t(?<url>.+?) \((?<direction>fetch|push)\)(?:(?# ignore trailing options)\s*\[[^\]]*])?$", RegexOptions.ExplicitCapture)]
@@ -72,7 +72,7 @@ public sealed partial class GitModule : IGitModule
     [GeneratedRegex(@"^\s*(""[^""]*""|\S+)\s+fsmonitor--daemon(\s|$)", RegexOptions.ExplicitCapture)]
     private static partial Regex GitFsMonitorDaemonCommandLineRegex { get; }
 
-    [GeneratedRegex(@"^(?<code>[\-+U ])(?<sha>[0-9a-f]{40}) (?<path>.+) \((?<branch>.+)\)$", RegexOptions.ExplicitCapture)]
+    [GeneratedRegex(@"^(?<code>[\-+U ])(?<sha>(?:[0-9a-f]{40}|[0-9a-f]{64})) (?<path>.+) \((?<branch>.+)\)$", RegexOptions.ExplicitCapture)]
     private static partial Regex ShaRegex { get; }
 
     [GeneratedRegex(@"^\s*(?<count>\d+)\s+(?<name>.*)$", RegexOptions.ExplicitCapture)]

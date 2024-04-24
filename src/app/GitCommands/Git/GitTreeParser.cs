@@ -37,7 +37,7 @@ public sealed partial class GitTreeParser : IGitTreeParser
     // 160000 commit 6868f2b4a39fc894c44711c8903407da596acbf5  GitExtensionsDoc
     // 100644 blob 7e4eb9dc6a1531a6ee37d8efa6bf570e4bf61146    README.md
     // 100644 blob 5b0965cd097b8c48b66dd456337852640fa429c8    stylecop.json
-    [GeneratedRegex(@"^(?<mode>\d{6}) (?<type>(blob|tree|commit)+) (?<objectid>[0-9a-f]{40})\t(?<name>.+)$", RegexOptions.ExplicitCapture)]
+    [GeneratedRegex(@"^(?<mode>\d{6}) (?<type>(blob|tree|commit)+) (?<objectid>(?:[0-9a-f]{40}|[0-9a-f]{64}))\t(?<name>.+)$", RegexOptions.ExplicitCapture)]
     private static partial Regex TreeLineRegex { get; }
 
     // $ git ls-files --stage
@@ -46,7 +46,7 @@ public sealed partial class GitTreeParser : IGitTreeParser
     // 160000 1b0386aea1acdd2ba258977bd79e40a0a7b95665 0       externals/Git.hub
     // 160000 be6183dc8f29079ce677b6834c56b05752828f23 0       externals/ICSharpCode.TextEditor
     // ignore the stage part
-    [GeneratedRegex(@"^(?<mode>\d{6}) (?<objectid>[0-9a-f]{40}) (?:[0-9])\t(?<name>.+)$", RegexOptions.ExplicitCapture)]
+    [GeneratedRegex(@"^(?<mode>\d{6}) (?<objectid>(?:[0-9a-f]{40}|[0-9a-f]{64})) (?:[0-9])\t(?<name>.+)$", RegexOptions.ExplicitCapture)]
     private static partial Regex LsFilesLineRegex { get; }
 
     public string GitTreeFormat { get; } = "%(objectmode) %(objecttype) %(objectname)%x09%(path)";

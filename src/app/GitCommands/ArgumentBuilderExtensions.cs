@@ -249,7 +249,7 @@ public static class ArgumentBuilderExtensions
             throw new ArgumentException("Unexpected artificial commit in Git command: " + objectId);
         }
 
-        Span<char> buffer = stackalloc char[ObjectId.Sha1CharCount];
+        Span<char> buffer = stackalloc char[objectId.GetCharLength()];
         objectId.WriteTo(buffer);
         builder.Add((ReadOnlySpan<char>)buffer);
     }

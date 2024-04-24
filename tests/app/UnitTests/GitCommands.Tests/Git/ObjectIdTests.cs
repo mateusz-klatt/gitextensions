@@ -98,6 +98,22 @@ public sealed partial class ObjectIdTests
     }
 
     [Test]
+    public void Sha256_id_preserves_all_bytes_when_formatted()
+    {
+        const string sha256 = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+        ObjectId sha1Id = ObjectId.Parse(sha256.AsSpan(0, ObjectId.Sha1CharCount));
+        ObjectId.TryParse(sha256, out ObjectId id).Should().BeTrue();
+        ObjectId.TryParse($"_{sha256} ", 1, out ObjectId withOffset).Should().BeTrue();
+        withOffset.Should().Be(id);
+        id.Should().NotBe(sha1Id);
+
+        Span<char> buffer = stackalloc char[ObjectId.Sha256CharCount];
+        id.WriteTo(buffer).Should().BeTrue();
+        buffer.ToString().Should().Be(sha256);
+        id.ToString().Should().Be(sha256);
+    }
+
+    [Test]
     public void ParseFromRegexCapture()
     {
         ObjectId objectId = ObjectId.Random();

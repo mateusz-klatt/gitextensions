@@ -135,6 +135,23 @@ public sealed class RevisionReaderTests
     }
 
     [Test]
+    public void TryParseRevision_reads_sha256_commit_tree_and_parents()
+    {
+        string commit = new('a', 64);
+        string tree = new('b', 64);
+        string firstParent = new('c', 64);
+        string secondParent = new('d', 64);
+        byte[] chunk = Encoding.UTF8.GetBytes($"{commit}.{tree}.{firstParent} {secondParent}\n1600000000\n1600000000\nAuthor\nauthor@example.com\nCommitter\ncommitter@example.com\nSubject");
+        RevisionReader reader = RevisionReader.TestAccessor.RevisionReader(new GitModule(new GitExecutorProvider(new GitDirectoryResolver()), ""), _logOutputEncoding, _sixMonths);
+        reader.GetTestAccessor().NoOfParseError = 100;
+
+        reader.GetTestAccessor().TryParseRevision(chunk, out GitRevision? revision).Should().BeTrue();
+        revision!.ObjectId.ToString().Should().Be(commit);
+        revision.TreeId.ToString().Should().Be(tree);
+        revision.ParentIds.Should().Equal(ObjectId.Parse(firstParent), ObjectId.Parse(secondParent));
+    }
+
+    [Test]
     public void TryParseRevisionshould_return_false_if_argument_is_invalid()
     {
         ArraySegment<byte> chunk = null!;
